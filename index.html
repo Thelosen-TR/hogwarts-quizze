@@ -234,7 +234,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 <div id="homev" hidden></div>
 <div id="pop" aria-live="polite"></div>
 <div id="toast" aria-live="polite"></div>
-<div id="lbm" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="lbmh"><button class="x" id="lbmx" aria-label="Schließen">✕</button><h3 id="lbmh"></h3><div id="lbmb"></div></div></div><div id="es" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="esh"><button class="x" id="esx" aria-label="Schließen">✕</button><h3 id="esh"></h3><p class="res" id="esres"></p><div id="esform"><label for="esname">Unter welchem Namen sollen wir deine Ergebnisse im Leaderboard eintragen?</label><div class="row"><input id="esname" maxlength="24" autocomplete="nickname" enterkeyhint="done"><button class="primary" id="esok">Eintragen</button></div></div><div id="eslist"></div></div></div>
+<div id="lbm" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="lbmh"><button class="x" id="lbmx" aria-label="Schließen">✕</button><h3 id="lbmh"></h3><div id="lbmb"></div></div></div><div id="es" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="esh"><button class="x" id="esx" aria-label="Schließen">✕</button><h3 id="esh"></h3><p class="res" id="esres"></p><div id="esform"><label for="esname">Unter welchem Namen sollen wir deine Ergebnisse im Leaderboard eintragen?</label><div class="row"><input id="esname" maxlength="24" autocomplete="nickname" enterkeyhint="done"><button class="primary" id="esok">Eintragen</button></div><label for="eshouse" style="font-size:14px">Dein Haus (freiwillig)</label><select id="eshouse" style="width:100%;padding:8px;font-size:16px;border-radius:7px;border:1px solid var(--line);background:var(--bg);color:inherit;margin-bottom:12px"><option value="">Keine Angabe</option><option>Gryffindor</option><option>Hufflepuff</option><option>Ravenclaw</option><option>Slytherin</option></select></div><div id="eslist"></div></div></div>
 <div id="app">
   <header>
     <button id="home" title="Zur Übersicht" aria-label="Zur Übersicht">← Übersicht</button><button id="lbbtn" title="Bestenliste" aria-label="Bestenliste" hidden>🏆 Bestenliste</button>
@@ -1417,7 +1417,7 @@ function report(o){
   const rid=pid().slice(0,6)+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name=myName();
   const sec=Math.round(o.sec!=null?o.sec:(performance.now()-GT0)/1000);
   const hl=o.helps||0,hm=!!o.hm;
-  spost({rid,pid:pid(),name,quiz:o.label,board:o.board,score:o.score,lower:!!o.lower,sec,won:!!o.won,lb:!!o.lb,details:o.details||'',v:STATS_V,helps:hl,hm});
+  spost({rid,pid:pid(),name,house:ls.get('lbhouse')||'',quiz:o.label,board:o.board,score:o.score,lower:!!o.lower,sec,won:!!o.won,lb:!!o.lb,details:o.details||'',v:STATS_V,helps:hl,hm});
   if(!STATS_ON||!o.lb)return;
   const pk='lbbest_'+o.board,pb0=ls.get(pk),pb=!pb0||better(o.score,pb0.s,o.lower);if(pb)ls.set(pk,{s:o.score});
   const ins=()=>{if(!LB)return;const B=LB[o.board]=LB[o.board]||{label:o.label,low:!!o.lower,all:[]};lbUpsert(B,{n:name,p:pid(),s:o.score,h:hl,m:hm,t:sec})};
@@ -1437,10 +1437,10 @@ function askName(o){
   $('#esres').textContent=o?`Dein Ergebnis: ${o.score}${o.unit?' '+o.unit:''}`+(m?` · damit Platz ${m.r} von ${m.n}`:''):'';
   const inp=$('#esname');inp.value=myName();$('#esform').hidden=false;
   $('#eslist').innerHTML=o?lbTable(o.board)+'<p class="lbnote">Du gibst den Namen nur einmal ein, er gilt dann für alle deine Spiele. Ohne Namen erscheinst du als „Anonym“.</p>':'<p class="lbnote">Der Name gilt für alle deine Ergebnisse, auch die bisherigen.</p>';
-  $('#esok').onclick=()=>{const n=inp.value.trim().slice(0,24);closeSheet();if(!n)return;ls.set('lbname',n);spost({t:'name',pid:pid(),name:n});lbRename(n);
+  $('#esok').onclick=()=>{const n=inp.value.trim().slice(0,24);const hs=$('#eshouse').value;ls.set('lbhouse',hs);closeSheet();if(!n){if(myName())spost({t:'name',pid:pid(),name:myName(),house:hs});return}ls.set('lbname',n);spost({t:'name',pid:pid(),name:n,house:hs});lbRename(n);
     const mm=o&&myRank(o.board);toast(mm?`${esc(o.label)}<b>Platz ${mm.r} von ${mm.n}</b>`:'Gespeichert als <b>'+esc(n)+'</b>');if($('#lbpage'))renderLB(true);setTimeout(()=>lbLoad(true),4000)};
   inp.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#esok').click()}};
-  $('#es').hidden=false;setTimeout(()=>inp.focus(),50)}
+  {const hs=$('#eshouse');if(hs)hs.value=ls.get('lbhouse')||''}$('#es').hidden=false;setTimeout(()=>inp.focus(),50)}
 function closeSheet(){$('#es').hidden=true;const m=$('#lbm');if(m)m.hidden=true}
 function openLBM(q){const m=$('#lbm');m.hidden=false;const OQ=QUIZZES.find(x=>x.id===q.id)||QUIZZES.find(x=>q.id.startsWith(x.id+'_'))||q;
   $('#lbmh').textContent='🏆 '+OQ.title;const body=$('#lbmb');body.innerHTML='<p class="lbnote">Lädt …</p>';
@@ -1553,7 +1553,7 @@ function drawGrow(){const el=$('#grow');if(!Q||Q.kind!=='type'||!Q.grp||!S||!$('
 function hintTip(){const el=$('#hinttip');if(!Q||Q.kind!=='type'||!$('#hints').checked){el.hidden=true;return}
   const two=!!Q.grp||(!Q.hintAlways&&Q.groups.some(g=>g.items.some(it=>it.h)));el.textContent=two?'Feld antippen für einen Hinweis (bis zu zweimal)':'Feld antippen für einen Hinweis';el.hidden=false}
 function fmt(t){t=Math.max(0,Math.round(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')}
-function stopTimer(){clearInterval(timerId);timerId=null}
+function stopTimer(){clearInterval(timerId);timerId=null;ctdStop()}
 
 /* ---------- type-in quizzes ---------- */
 function load(q){
